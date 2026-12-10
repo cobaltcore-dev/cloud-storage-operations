@@ -1,0 +1,433 @@
+{
+  "kind": "Dashboard",
+  "metadata": {
+    "name": "ceph_capacity_quick_view_-_ceph-csi",
+    "createdAt": "2026-04-23T11:57:38.018866614Z",
+    "updatedAt": "2026-04-23T11:57:38.018866614Z",
+    "version": 0,
+    "project": "compute-storage-api"
+  },
+  "spec": {
+    "display": {
+      "name": "ceph capacity quick view - Ceph-CSI"
+    },
+    "panels": {
+      "0": {
+        "kind": "Panel",
+        "spec": {
+          "display": {
+            "name": "Ceph Capacity"
+          },
+          "plugin": {
+            "kind": "Table",
+            "spec": {
+              "columnSettings": [
+                {
+                  "enableSorting": true,
+                  "header": "Region",
+                  "hide": false,
+                  "name": "region",
+                  "sort": "asc",
+                  "width": 75
+                },
+                {
+                  "header": "Cluster Type",
+                  "hide": false,
+                  "name": "cluster_type",
+                  "width": 100
+                },
+                {
+                  "header": "Cluster",
+                  "hide": false,
+                  "name": "cluster",
+                  "width": 100
+                },
+                {
+                  "format": {
+                    "unit": "bytes"
+                  },
+                  "header": "Cluster Capacity",
+                  "name": "value #1"
+                },
+                {
+                  "format": {
+                    "unit": "bytes"
+                  },
+                  "header": "Resource Usage",
+                  "name": "value #2"
+                },
+                {
+                  "format": {
+                    "decimalPlaces": 2,
+                    "unit": "percent-decimal"
+                  },
+                  "header": "Resource Usage (%)",
+                  "hide": false,
+                  "name": "value #3"
+                },
+                {
+                  "hide": true,
+                  "name": "timestamp"
+                },
+                {
+                  "hide": true,
+                  "name": "__name__"
+                },
+                {
+                  "hide": true,
+                  "name": "container"
+                },
+                {
+                  "hide": true,
+                  "name": "endpoint"
+                },
+                {
+                  "hide": true,
+                  "name": "instance"
+                },
+                {
+                  "hide": true,
+                  "name": "job"
+                },
+                {
+                  "hide": true,
+                  "name": "namespace"
+                },
+                {
+                  "hide": true,
+                  "name": "organization"
+                },
+                {
+                  "hide": true,
+                  "name": "pod"
+                },
+                {
+                  "hide": true,
+                  "name": "prometheus"
+                },
+                {
+                  "hide": true,
+                  "name": "service"
+                }
+              ],
+              "density": "compact",
+              "transforms": [
+                {
+                  "kind": "MergeSeries",
+                  "spec": {
+                    "disabled": false
+                  }
+                },
+                {
+                  "kind": "JoinByColumnValue",
+                  "spec": {
+                    "columns": [
+                      "region",
+                      "cluster_type",
+                      "cluster"
+                    ],
+                    "disabled": false
+                  }
+                }
+              ]
+            }
+          },
+          "queries": [
+            {
+              "kind": "TimeSeriesQuery",
+              "spec": {
+                "plugin": {
+                  "kind": "PrometheusTimeSeriesQuery",
+                  "spec": {
+                    "query": "ceph_cluster_total_bytes{region=~\"$region\", cluster=~\"$cluster\", cluster_type=~\"$cluster_type\"}"
+                  }
+                }
+              }
+            },
+            {
+              "kind": "TimeSeriesQuery",
+              "spec": {
+                "plugin": {
+                  "kind": "PrometheusTimeSeriesQuery",
+                  "spec": {
+                    "query": "ceph_cluster_total_used_bytes{region=~\"$region\", cluster=~\"$cluster\", cluster_type=~\"$cluster_type\"}"
+                  }
+                }
+              }
+            },
+            {
+              "kind": "TimeSeriesQuery",
+              "spec": {
+                "plugin": {
+                  "kind": "PrometheusTimeSeriesQuery",
+                  "spec": {
+                    "query": "ceph_cluster_total_used_bytes{region=~\"$region\", cluster=~\"$cluster\", cluster_type=~\"$cluster_type\"} / ceph_cluster_total_bytes{region=~\"$region\", cluster=~\"$cluster\", cluster_type=~\"$cluster_type\"}"
+                  }
+                }
+              }
+            }
+          ]
+        }
+      },
+      "64801543acfa4471b46059481718d81d": {
+        "kind": "Panel",
+        "spec": {
+          "display": {
+            "name": "Ceph Capacity Per Resource"
+          },
+          "plugin": {
+            "kind": "Table",
+            "spec": {
+              "cellSettings": [],
+              "columnSettings": [
+                {
+                  "enableSorting": true,
+                  "header": "Region",
+                  "hide": false,
+                  "name": "region",
+                  "sort": "asc",
+                  "width": 75
+                },
+                {
+                  "header": "Cluster Type",
+                  "name": "cluster_type",
+                  "width": 120
+                },
+                {
+                  "header": "Cluster",
+                  "name": "cluster",
+                  "width": 100
+                },
+                {
+                  "header": "Resource Name",
+                  "hide": false,
+                  "name": "name"
+                },
+                {
+                  "format": {
+                    "unit": "bytes"
+                  },
+                  "header": "Available Capacity",
+                  "name": "value #1"
+                },
+                {
+                  "format": {
+                    "unit": "bytes"
+                  },
+                  "header": "Used",
+                  "name": "value #2"
+                },
+                {
+                  "format": {
+                    "decimalPlaces": 2,
+                    "unit": "percent-decimal"
+                  },
+                  "header": "Used (%)",
+                  "hide": false,
+                  "name": "value #3"
+                },
+                {
+                  "hide": true,
+                  "name": "timestamp"
+                },
+                {
+                  "hide": true,
+                  "name": "container"
+                },
+                {
+                  "hide": true,
+                  "name": "endpoint"
+                },
+                {
+                  "hide": true,
+                  "name": "instance"
+                },
+                {
+                  "hide": true,
+                  "name": "job"
+                },
+                {
+                  "hide": true,
+                  "name": "namespace"
+                },
+                {
+                  "hide": true,
+                  "name": "pod"
+                },
+                {
+                  "hide": true,
+                  "name": "pool_id"
+                },
+                {
+                  "hide": true,
+                  "name": "prometheus"
+                },
+                {
+                  "hide": true,
+                  "name": "service"
+                }
+              ],
+              "density": "compact",
+              "transforms": [
+                {
+                  "kind": "MergeSeries",
+                  "spec": {
+                    "disabled": false
+                  }
+                },
+                {
+                  "kind": "JoinByColumnValue",
+                  "spec": {
+                    "columns": [
+                      "region",
+                      "cluster_type",
+                      "cluster",
+                      "name"
+                    ]
+                  }
+                }
+              ]
+            }
+          },
+          "queries": [
+            {
+              "kind": "TimeSeriesQuery",
+              "spec": {
+                "plugin": {
+                  "kind": "PrometheusTimeSeriesQuery",
+                  "spec": {
+                    "query": "ceph_pool_metadata{name=\"replicapool\", region=~\"$region\", cluster=~\"$cluster\", cluster_type=~\"$cluster_type\"}\n* on (region, pool_id, cluster_type) group_right(name)\nceph_pool_max_avail{region=~\"$region\", cluster=~\"$cluster\", cluster_type=~\"$cluster_type\"}"
+                  }
+                }
+              }
+            },
+            {
+              "kind": "TimeSeriesQuery",
+              "spec": {
+                "plugin": {
+                  "kind": "PrometheusTimeSeriesQuery",
+                  "spec": {
+                    "query": "ceph_pool_metadata{name=\"replicapool\", region=~\"$region\", cluster=~\"$cluster\", cluster_type=~\"$cluster_type\"}\n* on (region, pool_id, cluster_type) group_right(name)\nceph_pool_stored{region=~\"$region\", cluster=~\"$cluster\", cluster_type=~\"$cluster_type\"}"
+                  }
+                }
+              }
+            },
+            {
+              "kind": "TimeSeriesQuery",
+              "spec": {
+                "plugin": {
+                  "kind": "PrometheusTimeSeriesQuery",
+                  "spec": {
+                    "query": "ceph_pool_metadata{name=\"replicapool\", region=~\"$region\", cluster=~\"$cluster\", cluster_type=~\"$cluster_type\"}\n* on (region, pool_id, cluster_type) group_right(name)\nceph_pool_percent_used{region=~\"$region\", cluster=~\"$cluster\", cluster_type=~\"$cluster_type\"}"
+                  }
+                }
+              }
+            }
+          ]
+        }
+      }
+    },
+    "layouts": [
+      {
+        "kind": "Grid",
+        "spec": {
+          "display": {
+            "title": "",
+            "collapse": {
+              "open": true
+            }
+          },
+          "items": [
+            {
+              "x": 0,
+              "y": 0,
+              "width": 12,
+              "height": 10,
+              "content": {
+                "$ref": "#/spec/panels/0"
+              }
+            },
+            {
+              "x": 12,
+              "y": 0,
+              "width": 12,
+              "height": 10,
+              "content": {
+                "$ref": "#/spec/panels/64801543acfa4471b46059481718d81d"
+              }
+            }
+          ]
+        }
+      }
+    ],
+    "variables": [
+      {
+        "kind": "ListVariable",
+        "spec": {
+          "display": {
+            "name": "Region",
+            "hidden": false
+          },
+          "defaultValue": "$__all",
+          "allowAllValue": true,
+          "allowMultiple": true,
+          "plugin": {
+            "kind": "PrometheusLabelValuesVariable",
+            "spec": {
+              "labelName": "region"
+            }
+          },
+          "name": "region"
+        }
+      },
+      {
+        "kind": "ListVariable",
+        "spec": {
+          "display": {
+            "name": "Cluster Type",
+            "hidden": false
+          },
+          "defaultValue": "$__all",
+          "allowAllValue": true,
+          "allowMultiple": true,
+          "sort": "none",
+          "plugin": {
+            "kind": "PrometheusLabelValuesVariable",
+            "spec": {
+              "labelName": "cluster_type",
+              "matchers": [
+                "ceph_cluster_total_bytes{cluster_type!=\"ceph\"}"
+              ]
+            }
+          },
+          "name": "cluster_type"
+        }
+      },
+      {
+        "kind": "ListVariable",
+        "spec": {
+          "name": "cluster",
+          "display": {
+            "name": "Cluster Name",
+            "hidden": false
+          },
+          "defaultValue": "$__all",
+          "allowAllValue": true,
+          "allowMultiple": true,
+          "sort": "none",
+          "plugin": {
+            "kind": "PrometheusLabelValuesVariable",
+            "spec": {
+              "labelName": "cluster",
+              "matchers": [
+                "ceph_cluster_total_bytes{cluster_type!=\"ceph\"}"
+              ]
+            }
+          }
+        }
+      }
+    ],
+    "duration": "1h",
+    "refreshInterval": "0s"
+  }
+}

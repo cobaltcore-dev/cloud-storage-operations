@@ -1,0 +1,649 @@
+{
+  "kind": "Dashboard",
+  "metadata": {
+    "name": "ceph-csi-versions-overview",
+    "createdAt": "2026-11-06T15:00:35.580316432Z",
+    "updatedAt": "2026-11-06T15:00:35.580316432Z",
+    "version": 0,
+    "project": "compute-storage-api"
+  },
+  "spec": {
+    "display": {
+      "name": "Ceph CSI Versions Overview"
+    },
+    "panels": {
+      "ceph_overall_versions": {
+        "kind": "Panel",
+        "spec": {
+          "display": {
+            "name": "Overall Ceph Versions",
+            "description": "Running Ceph version across all regions."
+          },
+          "plugin": {
+            "kind": "PieChart",
+            "spec": {
+              "calculation": "last-number",
+              "format": {
+                "shortValues": true,
+                "unit": "decimal"
+              },
+              "legend": {
+                "mode": "table",
+                "position": "bottom",
+                "size": "small",
+                "values": [
+                  "abs",
+                  "relative"
+                ]
+              },
+              "mode": "value",
+              "showLabels": false,
+              "sort": "desc",
+              "visual": {
+                "outerRadius": 100
+              }
+            }
+          },
+          "queries": [
+            {
+              "kind": "TimeSeriesQuery",
+              "spec": {
+                "plugin": {
+                  "kind": "PrometheusTimeSeriesQuery",
+                  "spec": {
+                    "datasource": {
+                      "kind": "PrometheusDatasource"
+                    },
+                    "instant": true,
+                    "query": "count by (ceph_version_short) (\n  label_replace(\n    label_replace(\n      label_replace(\n        {__name__=~\"ceph_${ceph_daemon}_metadata\", region=~\"$region\", cluster_type!=\"ceph\", ceph_version=~`(ceph version ($ceph_version) \\(.*|)`},\n        \"ceph_version_short\", \"$1\", \"ceph_version\", \"(.*)\"\n      ),\n      \"ceph_version_short\", \"unknown\", \"ceph_version\", \"\"\n    ),\n    \"ceph_version_short\", \"$1\", \"ceph_version\", `ceph version (\\S+) \\(.*`\n  )\n)",
+                    "seriesNameFormat": "{{ceph_version_short}}"
+                  }
+                }
+              }
+            }
+          ]
+        }
+      },
+      "ceph_version_match_matrix": {
+        "kind": "Panel",
+        "spec": {
+          "display": {
+            "name": "Version Compatibility Matrix for Ceph $ceph_version",
+            "description": "One row per Ceph daemon type, one column per region. The raw value is the fraction of that daemon type in that region running the selected version: 1 renders as a checkmark, 0 as a cross, anything in between as a warning sign (partially upgraded). An empty cell means the region runs no daemon of that type."
+          },
+          "plugin": {
+            "kind": "Table",
+            "spec": {
+              "cellSettings": [
+                {
+                  "condition": {
+                    "kind": "Value",
+                    "spec": {
+                      "value": "1"
+                    }
+                  },
+                  "text": "✅",
+                  "textColor": "#1B855E"
+                },
+                {
+                  "condition": {
+                    "kind": "Value",
+                    "spec": {
+                      "value": "0"
+                    }
+                  },
+                  "text": "❌",
+                  "textColor": "#C4162A"
+                },
+                {
+                  "condition": {
+                    "kind": "Range",
+                    "spec": {
+                      "max": 1,
+                      "min": 0
+                    }
+                  },
+                  "text": "⚠️",
+                  "textColor": "#E0A200"
+                }
+              ],
+              "columnSettings": [
+                {
+                  "hide": true,
+                  "name": "timestamp"
+                },
+                {
+                  "header": "Daemon",
+                  "name": "Daemon",
+                  "width": 180
+                }
+              ],
+              "density": "compact",
+              "enableFiltering": false,
+              "pagination": false,
+              "transforms": [
+                {
+                  "kind": "PivotByLabel",
+                  "spec": {
+                    "columnLabel": "region",
+                    "rowColumnName": "Daemon",
+                    "rowField": "daemon",
+                    "valueField": "value"
+                  }
+                }
+              ]
+            }
+          },
+          "queries": [
+            {
+              "kind": "TimeSeriesQuery",
+              "spec": {
+                "plugin": {
+                  "kind": "PrometheusTimeSeriesQuery",
+                  "spec": {
+                    "datasource": {
+                      "kind": "PrometheusDatasource"
+                    },
+                    "query": "label_replace(\n  label_replace(\n    label_replace(\n      label_replace(\n        (\n          # $ceph_version holds the bare version number, matched inside the raw ceph_version string,\n          # so every build of that version counts - same behaviour as the Rook matrix.\n          count by (daemon, region) (\n            label_join(\n              {__name__=~\"ceph_${ceph_daemon}_metadata\", region=~\"$region\", cluster_type!=\"ceph\", ceph_version=~`ceph version ($ceph_version) \\(.*`}, \"daemon\", \"\", \"__name__\"\n            )\n          )\n          or (\n            count by (daemon, region) (\n              label_join(\n                {__name__=~\"ceph_${ceph_daemon}_metadata\", region=~\"$region\", cluster_type!=\"ceph\"}, \"daemon\", \"\", \"__name__\"\n              )\n            ) * 0\n          )\n        ) \n        / count by (daemon, region) (\n          label_join(\n            {__name__=~\"ceph_${ceph_daemon}_metadata\", region=~\"$region\", cluster_type!=\"ceph\"},\n            \"daemon\", \"\", \"__name__\"\n          )\n        ),\n      \"daemon\", \"mon\", \"daemon\", \"ceph_mon_metadata\"),\n    \"daemon\", \"mgr\", \"daemon\", \"ceph_mgr_metadata\"),\n  \"daemon\", \"osd\", \"daemon\", \"ceph_osd_metadata\"),\n\"daemon\", \"rgw\", \"daemon\", \"ceph_rgw_metadata\")",
+                    "instant": true
+                  }
+                }
+              }
+            }
+          ]
+        }
+      },
+      "ceph_versions_by_region": {
+        "kind": "Panel",
+        "spec": {
+          "display": {
+            "name": "Overall Ceph Versions by Region",
+            "description": "Running Ceph version broken down by region."
+          },
+          "plugin": {
+            "kind": "Table",
+            "spec": {
+              "columnSettings": [
+                {
+                  "hide": true,
+                  "name": "timestamp"
+                },
+                {
+                  "header": "Region",
+                  "name": "region",
+                  "width": 40
+                },
+                {
+                  "header": "Ceph Version",
+                  "name": "ceph_version_short",
+                  "width": "auto"
+                },
+                {
+                  "header": "Amount",
+                  "name": "value",
+                  "width": 40
+                }
+              ],
+              "density": "compact",
+              "enableFiltering": false,
+              "pagination": true
+            }
+          },
+          "queries": [
+            {
+              "kind": "TimeSeriesQuery",
+              "spec": {
+                "plugin": {
+                  "kind": "PrometheusTimeSeriesQuery",
+                  "spec": {
+                    "datasource": {
+                      "kind": "PrometheusDatasource"
+                    },
+                    "query": "count by (region, ceph_version_short) (\n  label_replace(\n    label_replace(\n      label_replace(\n        {__name__=~\"ceph_${ceph_daemon}_metadata\", region=~\"$region\", cluster_type!=\"ceph\", ceph_version=~`(ceph version ($ceph_version) \\(.*|)`},\n        \"ceph_version_short\", \"$1\", \"ceph_version\", \"(.*)\"\n      ),\n      \"ceph_version_short\", \"unknown\", \"ceph_version\", \"\"\n    ),\n    \"ceph_version_short\", \"$1\", \"ceph_version\", `ceph version (\\S+) \\(.*`\n  )\n)",
+                    "seriesNameFormat": "{{ceph_version_short}}",
+                    "instant": true
+                  }
+                }
+              }
+            }
+          ]
+        }
+      },
+      "rook_overall_versions": {
+        "kind": "Panel",
+        "spec": {
+          "display": {
+            "name": "Overall Rook Version",
+            "description": "Running Rook version across all regions."
+          },
+          "plugin": {
+            "kind": "PieChart",
+            "spec": {
+              "calculation": "last-number",
+              "format": {
+                "shortValues": true,
+                "unit": "decimal"
+              },
+              "legend": {
+                "mode": "table",
+                "position": "bottom",
+                "size": "small",
+                "values": [
+                  "abs",
+                  "relative"
+                ]
+              },
+              "mode": "value",
+              "showLabels": false,
+              "sort": "desc",
+              "visual": {
+                "outerRadius": 100
+              }
+            }
+          },
+          "queries": [
+            {
+              "kind": "TimeSeriesQuery",
+              "spec": {
+                "plugin": {
+                  "kind": "PrometheusTimeSeriesQuery",
+                  "spec": {
+                    "datasource": {
+                      "kind": "PrometheusDatasource"
+                    },
+                    "instant": true,
+                    "query": "sum by (rook_version_short) (\n  label_replace(\n    label_replace(count by (image, image_id) (kube_pod_container_info{container=\"rook-ceph-operator\", region=~\"$region\", cluster_type!=\"ceph\", image=~\".*/ceph:v($rook_version)\"}), \"rook_version_short\", \"$1\", \"image\", \"(.*)\"),\n    \"rook_version_short\", \"$1\", \"image\", \".*/ceph:v(.*)\"\n  )\n)",
+                    "seriesNameFormat": "{{rook_version_short}}"
+                  }
+                }
+              }
+            }
+          ]
+        }
+      },
+      "rook_version_match_matrix": {
+        "kind": "Panel",
+        "spec": {
+          "display": {
+            "name": "Version Compatibility Matrix for Rook",
+            "description": "One row per Rook version in use, one column per region. The raw value is the fraction of that region’s rook-ceph-operator pods running the version: 1 renders as a checkmark, anything in between as a warning sign (partially rolled out), and a region running nothing on that version — including a region with no operator pod at all — as a cross."
+          },
+          "plugin": {
+            "kind": "Table",
+            "spec": {
+              "cellSettings": [
+                {
+                  "condition": {
+                    "kind": "Value",
+                    "spec": {
+                      "value": "1"
+                    }
+                  },
+                  "text": "✅",
+                  "textColor": "#1B855E"
+                },
+                {
+                  "condition": {
+                    "kind": "Value",
+                    "spec": {
+                      "value": "0"
+                    }
+                  },
+                  "text": "❌",
+                  "textColor": "#C4162A"
+                },
+                {
+                  "condition": {
+                    "kind": "Range",
+                    "spec": {
+                      "max": 1,
+                      "min": 0
+                    }
+                  },
+                  "text": "⚠️",
+                  "textColor": "#E0A200"
+                },
+                {
+                  "condition": {
+                    "kind": "Misc",
+                    "spec": {
+                      "value": "null"
+                    }
+                  },
+                  "text": "❌",
+                  "textColor": "#C4162A"
+                }
+              ],
+              "columnSettings": [
+                {
+                  "hide": true,
+                  "name": "timestamp"
+                }
+              ],
+              "density": "compact",
+              "enableFiltering": false,
+              "pagination": false,
+              "transforms": [
+                {
+                  "kind": "PivotByLabel",
+                  "spec": {
+                    "columnLabel": "region",
+                    "rowColumnName": "Version",
+                    "rowField": "version",
+                    "valueField": "value"
+                  }
+                }
+              ]
+            }
+          },
+          "queries": [
+            {
+              "kind": "TimeSeriesQuery",
+              "spec": {
+                "plugin": {
+                  "kind": "PrometheusTimeSeriesQuery",
+                  "spec": {
+                    "datasource": {
+                      "kind": "PrometheusDatasource"
+                    },
+                    "query": "# one row per selected Rook version, one column per region in $region.\n#\n# $rook_version holds the bare image tag, spliced into the image regex. The row shows the tag\n# alone, so every build of a tag counts as one version.\n#\n# The \"or\" branch pins a zero row to ONE arbitrary version (topk(1,...) keeps the join many-to-one,\n# which a full region x version cross product could not be), so a region with no matching operator\n# pod still becomes a column. Its other cells stay unset and the \"Misc: null\" rule renders crosses.\n#\n# The denominator counts ALL of the region's operator pods, falling back to its node count for\n# regions without any, so those regions survive the division as 0.\n(\n  count by (region, version) (\n    label_replace(\n      label_replace(kube_pod_container_info{container=\"rook-ceph-operator\", region=~\"$region\", cluster_type!=\"ceph\", image=~\".*/ceph:v($rook_version)\"}, \"version\", \"$1\", \"image\", \"(.*)\"),\n      \"version\", \"Rook $1\", \"image\", \".*/ceph:v(.*)\"\n    )\n  )\n  or\n  count by (region) (kube_node_info{region=~\"$region\", cluster_type!=\"ceph\"}) * 0\n  * on () group_left(version)\n  topk(1,\n    count by (version) (\n      label_replace(\n      label_replace(kube_pod_container_info{container=\"rook-ceph-operator\", region=~\"$region\", cluster_type!=\"ceph\", image=~\".*/ceph:v($rook_version)\"}, \"version\", \"$1\", \"image\", \"(.*)\"),\n      \"version\", \"Rook $1\", \"image\", \".*/ceph:v(.*)\"\n    )\n    )\n  )\n)\n/ on (region) group_left()\n(\n  count by (region) (kube_pod_container_info{container=\"rook-ceph-operator\", region=~\"$region\", cluster_type!=\"ceph\"})\n  or\n  count by (region) (kube_node_info{region=~\"$region\", cluster_type!=\"ceph\"})\n)",
+                    "instant": true
+                  }
+                }
+              }
+            }
+          ]
+        }
+      },
+      "rook_versions_by_region": {
+        "kind": "Panel",
+        "spec": {
+          "display": {
+            "name": "Overall Rook Versions by Region",
+            "description": "Running Rook versions broken down by region."
+          },
+          "plugin": {
+            "kind": "Table",
+            "spec": {
+              "columnSettings": [
+                {
+                  "hide": true,
+                  "name": "timestamp"
+                },
+                {
+                  "header": "Region",
+                  "name": "region",
+                  "width": 40
+                },
+                {
+                  "header": "Rook Version",
+                  "name": "rook_version_short"
+                },
+                {
+                  "header": "Amount",
+                  "name": "value",
+                  "width": 40
+                }
+              ],
+              "density": "compact",
+              "enableFiltering": false,
+              "pagination": true
+            }
+          },
+          "queries": [
+            {
+              "kind": "TimeSeriesQuery",
+              "spec": {
+                "plugin": {
+                  "kind": "PrometheusTimeSeriesQuery",
+                  "spec": {
+                    "datasource": {
+                      "kind": "PrometheusDatasource"
+                    },
+                    "query": "sum by (region, rook_version_short) (\n  label_replace(\n    label_replace(count by (region, image, image_id) (kube_pod_container_info{container=\"rook-ceph-operator\", region=~\"$region\", cluster_type!=\"ceph\", image=~\".*/ceph:v($rook_version)\"}), \"rook_version_short\", \"$1\", \"image\", \"(.*)\"),\n    \"rook_version_short\", \"$1\", \"image\", \".*/ceph:v(.*)\"\n  )\n)",
+                    "instant": true
+                  }
+                }
+              }
+            }
+          ]
+        }
+      },
+      "symbol_legend": {
+        "kind": "Panel",
+        "spec": {
+          "display": {
+            "name": "Legend"
+          },
+          "plugin": {
+            "kind": "Markdown",
+            "spec": {
+              "text": "**✅ fully on this version**  \\\n**⚠️ partially rolled out**:  Some of the region's daemons, pods or nodes run it, others don't. Regions with more than one ✅ will turn into ⚠️\\\n**❌ not running it**: The region runs another version, or none of this component at all"
+            }
+          }
+        }
+      }
+    },
+    "layouts": [
+      {
+        "kind": "Grid",
+        "spec": {
+          "display": {
+            "title": "Legend",
+            "collapse": {
+              "open": true
+            }
+          },
+          "items": [
+            {
+              "x": 0,
+              "y": 0,
+              "width": 24,
+              "height": 4,
+              "content": {
+                "$ref": "#/spec/panels/symbol_legend"
+              }
+            }
+          ]
+        }
+      },
+      {
+        "kind": "Grid",
+        "spec": {
+          "display": {
+            "title": "Ceph Compatibility Matrix",
+            "collapse": {
+              "open": true
+            }
+          },
+          "items": [
+            {
+              "x": 0,
+              "y": 0,
+              "width": 24,
+              "height": 5,
+              "content": {
+                "$ref": "#/spec/panels/ceph_version_match_matrix"
+              },
+              "repeatVariable": {
+                "value": "ceph_version",
+                "alignment": "vertical"
+              }
+            }
+          ]
+        }
+      },
+      {
+        "kind": "Grid",
+        "spec": {
+          "display": {
+            "title": "Rook Compatibility Matrix",
+            "collapse": {
+              "open": true
+            }
+          },
+          "items": [
+            {
+              "x": 0,
+              "y": 0,
+              "width": 24,
+              "height": 6,
+              "content": {
+                "$ref": "#/spec/panels/rook_version_match_matrix"
+              }
+            }
+          ]
+        }
+      },
+      {
+        "kind": "Grid",
+        "spec": {
+          "display": {
+            "title": "Overall Versions",
+            "collapse": {
+              "open": true
+            }
+          },
+          "items": [
+            {
+              "x": 0,
+              "y": 0,
+              "width": 5,
+              "height": 10,
+              "content": {
+                "$ref": "#/spec/panels/ceph_overall_versions"
+              }
+            },
+            {
+              "x": 5,
+              "y": 0,
+              "width": 7,
+              "height": 10,
+              "content": {
+                "$ref": "#/spec/panels/ceph_versions_by_region"
+              }
+            },
+            {
+              "x": 17,
+              "y": 0,
+              "width": 7,
+              "height": 10,
+              "content": {
+                "$ref": "#/spec/panels/rook_versions_by_region"
+              }
+            },
+            {
+              "x": 12,
+              "y": 0,
+              "width": 5,
+              "height": 10,
+              "content": {
+                "$ref": "#/spec/panels/rook_overall_versions"
+              }
+            }
+          ]
+        }
+      }
+    ],
+    "variables": [
+      {
+        "kind": "ListVariable",
+        "spec": {
+          "display": {
+            "name": "Region"
+          },
+          "defaultValue": "$__all",
+          "allowAllValue": true,
+          "allowMultiple": true,
+          "sort": "alphabetical-asc",
+          "plugin": {
+            "kind": "PrometheusPromQLVariable",
+            "spec": {
+              "expr": "ceph_health_status{cluster_type!=\"ceph\"}",
+              "labelName": "region"
+            }
+          },
+          "name": "region"
+        }
+      },
+      {
+        "kind": "ListVariable",
+        "spec": {
+          "display": {
+            "name": "Ceph Daemon"
+          },
+          "defaultValue": "$__all",
+          "allowAllValue": true,
+          "allowMultiple": true,
+          "sort": "none",
+          "plugin": {
+            "kind": "StaticListVariable",
+            "spec": {
+              "values": [
+                {
+                  "label": "MON",
+                  "value": "mon"
+                },
+                {
+                  "label": "MGR",
+                  "value": "mgr"
+                },
+                {
+                  "label": "OSD",
+                  "value": "osd"
+                },
+                {
+                  "label": "RGW",
+                  "value": "rgw"
+                }
+              ]
+            }
+          },
+          "name": "ceph_daemon"
+        }
+      },
+      {
+        "kind": "ListVariable",
+        "spec": {
+          "display": {
+            "name": "Ceph Version"
+          },
+          "defaultValue": "$__all",
+          "allowAllValue": true,
+          "allowMultiple": true,
+          "sort": "alphabetical-desc",
+          "plugin": {
+            "kind": "PrometheusPromQLVariable",
+            "spec": {
+              "expr": "label_replace(  {__name__=~\"ceph_($ceph_daemon)_metadata\", region=~\"$region\", cluster_type!=\"ceph\"},  \"ceph_version_number\", \"$1\", \"ceph_version\", `ceph version (\\S+) \\(.*`)",
+              "labelName": "ceph_version_number"
+            }
+          },
+          "name": "ceph_version"
+        }
+      },
+      {
+        "kind": "ListVariable",
+        "spec": {
+          "display": {
+            "name": "Rook Version"
+          },
+          "defaultValue": "$__all",
+          "allowAllValue": true,
+          "allowMultiple": true,
+          "sort": "alphabetical-desc",
+          "plugin": {
+            "kind": "PrometheusPromQLVariable",
+            "spec": {
+              "expr": "label_replace(\n  kube_pod_container_info{container=\"rook-ceph-operator\", region=~\"$region\", cluster_type!=\"ceph\"},\n  \"rook_version_short\", \"$1\", \"image\", \".*/ceph:v(.*)\"\n)",
+              "labelName": "rook_version_short"
+            }
+          },
+          "name": "rook_version"
+        }
+      }
+    ],
+    "duration": "1h",
+    "refreshInterval": "0s"
+  }
+}
